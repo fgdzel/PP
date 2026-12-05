@@ -6,7 +6,7 @@
 
 [简体中文](#简体中文) · [English](#english) · [Screenshots](#screenshots)
 
-<a href="https://discord.gg/cmFgD3ZYA9">
+<a href="https://discord.gg/HU2K6r7pH7">
   <img alt="Discord · 加入社区 / Join the community" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white">
 </a>
 
