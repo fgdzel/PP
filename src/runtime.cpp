@@ -184,7 +184,7 @@ Ptr ResolveNativeMethod(Ptr method) {
     return address;
 }
 bool Init() {
-    auto module=GetModuleHandleW(L"GameAssembly.dll"); if(!module) return false;
+    auto module=GetModuleHandleW(OBFSW("GameAssembly.dll")); if(!module) return false;
     const auto base=reinterpret_cast<unsigned char*>(module);
     auto dos=reinterpret_cast<IMAGE_DOS_HEADER*>(base);
     auto nt=reinterpret_cast<IMAGE_NT_HEADERS64*>(base+dos->e_lfanew);
