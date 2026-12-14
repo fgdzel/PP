@@ -503,7 +503,8 @@ bool InstallGraphicsHooks() {
     HWND dummy{};
     try {
         if(MH_Initialize()!=MH_OK) throw std::runtime_error("MinHook initialization failed");
-        WNDCLASSW wc{}; wc.lpfnWndProc=DefWindowProcW; wc.hInstance=selfModule; wc.lpszClassName=L"PetitPlanetGMDummy";
+        MultiByteToWideChar(CP_UTF8,0,OBFS("dx_shim_wnd"),-1,dummyClass,64);
+        WNDCLASSW wc{}; wc.lpfnWndProc=DefWindowProcW; wc.hInstance=selfModule; wc.lpszClassName=dummyClass;
         RegisterClassW(&wc); dummy=CreateWindowW(wc.lpszClassName,L"",WS_OVERLAPPEDWINDOW,0,0,32,32,nullptr,nullptr,selfModule,nullptr);
         if(!dummy) throw std::runtime_error("Dummy window failed");
         ComPtr<IDXGIFactory4> factory; Check(CreateDXGIFactory1(IID_PPV_ARGS(&factory)),"DXGI factory");
