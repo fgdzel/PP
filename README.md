@@ -2,6 +2,8 @@
 
 # Petit Planet Iris Cheat
 
+[构建与本地配置 / Build and local configuration](BUILD.md)
+
 **Petit Planet · 星布谷地**
 
 [简体中文](#简体中文) · [English](#english) · [Screenshots](#screenshots)

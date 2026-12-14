@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 36 36">
+  <title>Iris menu icon</title>
+  <rect width="36" height="36" rx="10" fill="#33274f"/>
+  <rect x="0.5" y="0.5" width="35" height="35" rx="9.5" fill="none" stroke="#5c4985"/>
+  <path d="M18 19 C12 15 13 9 18 5 C23 9 24 15 18 19 Z" fill="#d1c0ff"/>
+  <path d="M18 19 C11 21 6 18 5 12 C12 11 16 14 18 19 Z" fill="#a88cf4"/>
+  <path d="M18 19 C20 14 24 11 31 12 C30 18 25 21 18 19 Z" fill="#a88cf4"/>
+  <path d="M18 19 C21 24 19 29 13 31 C11 26 13 21 18 19 Z" fill="#896bdc"/>
+  <path d="M18 19 C23 21 25 26 23 31 C17 29 15 24 18 19 Z" fill="#9a79e7"/>
+  <circle cx="18" cy="19" r="2" fill="#f0bc7c"/>
+</svg>

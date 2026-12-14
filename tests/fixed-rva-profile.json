@@ -1,0 +1,227 @@
+{
+  "sha256": "bc5d46f0529ee7047328dcdb46a279bfe8342990a185554d011ef3c2a8120487",
+  "timestamp": "0x6af5ed26",
+  "imageSize": "0x158a3000",
+  "dumpDate": "2026-12-12 19:28:10",
+  "methodTableRva": "0x285b400",
+  "firstToken": "0x6000001",
+  "lastToken": "0x603721a",
+  "methodSlots": 225818,
+  "availableMethods": 219270,
+  "verifiedHistoricalFunctions": 38,
+  "boolOutputRva": "0x0ed0f490",
+  "apis": [
+    {
+      "name": "il2cpp_assembly_get_image",
+      "rva": "0xe13dc0"
+    },
+    {
+      "name": "il2cpp_class_from_name",
+      "rva": "0xe36850"
+    },
+    {
+      "name": "il2cpp_class_get_fields",
+      "rva": "0xe629b0"
+    },
+    {
+      "name": "il2cpp_class_get_nested_types",
+      "rva": "0x6c080"
+    },
+    {
+      "name": "il2cpp_class_get_interfaces",
+      "rva": "0xe13e80"
+    },
+    {
+      "name": "il2cpp_class_get_properties",
+      "rva": "0xe13e90"
+    },
+    {
+      "name": "il2cpp_class_get_field_from_name",
+      "rva": "0x29cc0"
+    },
+    {
+      "name": "il2cpp_class_get_methods",
+      "rva": "0xee9860"
+    },
+    {
+      "name": "il2cpp_class_get_method_from_name",
+      "rva": "0xe13eb0"
+    },
+    {
+      "name": "il2cpp_class_get_name",
+      "rva": "0xe5a8a0"
+    },
+    {
+      "name": "il2cpp_class_get_namespace",
+      "rva": "0x6c0f0"
+    },
+    {
+      "name": "il2cpp_class_get_parent",
+      "rva": "0xe8ddc0"
+    },
+    {
+      "name": "il2cpp_class_instance_size",
+      "rva": "0x5d3e50"
+    },
+    {
+      "name": "il2cpp_class_num_fields",
+      "rva": "0xe13f30"
+    },
+    {
+      "name": "il2cpp_class_is_valuetype",
+      "rva": "0xe8dde0"
+    },
+    {
+      "name": "il2cpp_class_value_size",
+      "rva": "0xe13f40"
+    },
+    {
+      "name": "il2cpp_class_get_flags",
+      "rva": "0x61b5e0"
+    },
+    {
+      "name": "il2cpp_class_is_interface",
+      "rva": "0xe8de00"
+    },
+    {
+      "name": "il2cpp_class_get_type",
+      "rva": "0xe8de20"
+    },
+    {
+      "name": "il2cpp_class_get_type_token",
+      "rva": "0xe13f60"
+    },
+    {
+      "name": "il2cpp_domain_get",
+      "rva": "0x25da0"
+    },
+    {
+      "name": "il2cpp_domain_get_assemblies",
+      "rva": "0xe14060"
+    },
+    {
+      "name": "il2cpp_field_get_flags",
+      "rva": "0xe56500"
+    },
+    {
+      "name": "il2cpp_field_get_name",
+      "rva": "0xe8caa0"
+    },
+    {
+      "name": "il2cpp_field_get_offset",
+      "rva": "0xe8de50"
+    },
+    {
+      "name": "il2cpp_field_get_type",
+      "rva": "0xe8de60"
+    },
+    {
+      "name": "il2cpp_field_static_get_value",
+      "rva": "0xe143a0"
+    },
+    {
+      "name": "il2cpp_object_get_class",
+      "rva": "0xe639e0"
+    },
+    {
+      "name": "il2cpp_object_unbox",
+      "rva": "0xd3bf60"
+    },
+    {
+      "name": "il2cpp_runtime_invoke",
+      "rva": "0xe29e70"
+    },
+    {
+      "name": "il2cpp_string_length",
+      "rva": "0xe8df10"
+    },
+    {
+      "name": "il2cpp_string_chars",
+      "rva": "0xe8df20"
+    },
+    {
+      "name": "il2cpp_string_new_utf16",
+      "rva": "0x1c400"
+    },
+    {
+      "name": "il2cpp_thread_current",
+      "rva": "0xe148f0"
+    },
+    {
+      "name": "il2cpp_method_get_return_type",
+      "rva": "0x6c1b0"
+    },
+    {
+      "name": "il2cpp_method_get_name",
+      "rva": "0x6c1f0"
+    },
+    {
+      "name": "il2cpp_method_is_generic",
+      "rva": "0xee9870"
+    },
+    {
+      "name": "il2cpp_method_is_inflated",
+      "rva": "0xee9880"
+    },
+    {
+      "name": "il2cpp_method_get_param_count",
+      "rva": "0xe8deb0"
+    },
+    {
+      "name": "il2cpp_method_get_param",
+      "rva": "0xe14670"
+    },
+    {
+      "name": "il2cpp_method_get_flags",
+      "rva": "0xe146e0"
+    },
+    {
+      "name": "il2cpp_method_get_token",
+      "rva": "0xe146f0"
+    },
+    {
+      "name": "il2cpp_method_get_param_name",
+      "rva": "0xe14730"
+    },
+    {
+      "name": "il2cpp_property_get_flags",
+      "rva": "0xe14750"
+    },
+    {
+      "name": "il2cpp_property_get_get_method",
+      "rva": "0xe14760"
+    },
+    {
+      "name": "il2cpp_property_get_set_method",
+      "rva": "0xe14770"
+    },
+    {
+      "name": "il2cpp_property_get_name",
+      "rva": "0xe14780"
+    },
+    {
+      "name": "il2cpp_thread_attach",
+      "rva": "0x3ec70"
+    },
+    {
+      "name": "il2cpp_thread_detach",
+      "rva": "0x3bdd0"
+    },
+    {
+      "name": "il2cpp_type_get_name",
+      "rva": "0xe14af0"
+    },
+    {
+      "name": "il2cpp_image_get_name",
+      "rva": "0xe14f00"
+    },
+    {
+      "name": "il2cpp_image_get_class_count",
+      "rva": "0xe14fd0"
+    },
+    {
+      "name": "il2cpp_image_get_class",
+      "rva": "0xe8da90"
+    }
+  ]
+}
