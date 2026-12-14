@@ -1,21 +1,21 @@
 #pragma once
+#include <windows.h>
 #include <cstddef>
 #include <cstdint>
 
-// Compile-time string obfuscation. Each OBFS("...") literal is XOR-encrypted at
-// compile time with a per-length key, so the plaintext never lands in the module's
-// .rdata section. Decryption happens at the point of use into a static buffer
-// owned by that single call site.
+// Compile-time string obfuscation. Per-length XOR key, so no literal from a
+// plaintext scan of .rdata. OBFSW additionally produces a wide string for the
+// Win32 name APIs (mutex, event, window class).
 namespace obf {
-    constexpr std::uint8_t kSalt = 0x6Du;
+    constexpr std::uint8_t kSalt = 0xB7u;
 
-    template<std::size_t N>
+    template <std::size_t N>
     constexpr std::uint8_t key() {
-        std::uint8_t k = static_cast<std::uint8_t>((N * 0x9Du) ^ kSalt);
-        return k ? k : static_cast<std::uint8_t>(0x3Cu);
+        std::uint8_t k = static_cast<std::uint8_t>((N * 0xC3u) ^ kSalt ^ (N >> 3));
+        return k ? k : static_cast<std::uint8_t>(0x5Au);
     }
 
-    template<std::size_t N, std::uint8_t K>
+    template <std::size_t N, std::uint8_t K>
     struct enc {
         char data[N];
         constexpr enc(const char (&s)[N]) : data{} {
@@ -29,7 +29,7 @@ namespace obf {
         }
     };
 
-    template<std::size_t N>
+    template <std::size_t N>
     constexpr auto make(const char (&s)[N]) { return enc<N, key<N>()>(s); }
 }
 
@@ -37,4 +37,13 @@ namespace obf {
     constexpr auto e = ::obf::make(str); \
     static char b[sizeof(str)]; \
     return e.dec(b); \
+}())
+
+#define OBFSW(str) ([]() -> const wchar_t* { \
+    constexpr auto e = ::obf::make(str); \
+    static char n[sizeof(str)]; \
+    static wchar_t b[sizeof(str)]; \
+    e.dec(n); \
+    MultiByteToWideChar(CP_UTF8, 0, n, -1, b, sizeof(str)); \
+    return b; \
 }())
