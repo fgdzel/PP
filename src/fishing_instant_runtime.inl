@@ -52,7 +52,7 @@ bool InstantFishForeground() {
 bool InstantFishContext(Ptr node) {
     HWND w=gameWindow.load();
     bool main=w&&GetWindowThreadProcessId(w,nullptr)==GetCurrentThreadId();
-    if(!AuthAllowed()||!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!main||!InstantFishForeground()) return false;
+    if(!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!main||!InstantFishForeground()) return false;
     if(!node||api.objectClass(node)!=instantFish.nodeClass) return false;
     EspEntity owner{},player{}; Ptr rod{}; bool valid{};
     if(!TryLocalFishingRod(player,rod)||!TryInvokeValue(instantFish.owner,node,nullptr,owner)||
@@ -70,7 +70,7 @@ bool GuardInstantFishContext(Ptr node) {
 }
 void InstantFishOutput(Ptr node) {
     // Recheck UI/focus after the original node (which may execute a hotfix).
-    if(!AuthAllowed()||!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!InstantFishForeground()) return;
+    if(!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!InstantFishForeground()) return;
     Ptr port{}; memcpy(&port,static_cast<unsigned char*>(node)+instantFish.outputOffset,sizeof(port));
     if(!port) return;
     instantFish.setOutput(node,port,true);
@@ -100,7 +100,7 @@ void InstantNodeHook(Ptr node) {
 bool InstantDragContext(Ptr task,InstantDragKey& key) {
     HWND window=gameWindow.load();
     bool main=window&&GetWindowThreadProcessId(window,nullptr)==GetCurrentThreadId();
-    if(!AuthAllowed()||!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!main||!InstantFishForeground()) return false;
+    if(!autoReelEnabled||!fishingInstantMode||!fishingInstantReady||menuVisible||!main||!InstantFishForeground()) return false;
     if(!task||api.objectClass(task)!=instantFish.dragClass) return false;
     EspEntity owner{},player{}; Ptr localRod{}; bool valid{};
     if(!TryLocalFishingRod(player,localRod)||!TryInvokeValue(instantFish.taskOwner,task,nullptr,owner)||

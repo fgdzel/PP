@@ -31,7 +31,7 @@ void ApplyUidDisplay(Ptr controller) {
     ThreadScope scope(InUidDisplay); if(!scope.entered) return;
     if(api.objectClass(controller)!=uidApi.controllerClass) return;
     auto settings=uidDisplay.Settings();
-    if(!AuthAllowed()) settings.enabled=false; auto key=reinterpret_cast<uintptr_t>(controller);
+    auto key=reinterpret_cast<uintptr_t>(controller);
     auto found=uidRecords.find(key);
     if(!settings.enabled&&found==uidRecords.end()) return;
     auto s=uidDisplay.Status(); s.observed=GetTickCount64();

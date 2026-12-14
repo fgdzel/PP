@@ -77,7 +77,7 @@ LRESULT CALLBACK WindowProc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         { std::lock_guard<std::recursive_mutex> lock(graphicsMutex); original=renderer.oldProc; }
         // A dialogue pulse must reach the game's normal input, never Iris's
         // flight action, a user-configured hotkey, or hotkey-capture UI.
-        if(msg==WM_KEYDOWN&&(!AuthAllowed()||menuVisible||GetForegroundWindow()!=w)) return 0;
+        if(msg==WM_KEYDOWN&&(menuVisible||GetForegroundWindow()!=w)) return 0;
         return original?CallWindowProcW(original,w,msg,wp,lp):DefWindowProcW(w,msg,wp,lp);
     }
     static ToggleHotkey automationKey,dropKey;
@@ -96,7 +96,7 @@ LRESULT CALLBACK WindowProc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
             const bool capturing=menuHotkeyCapturing||automationHotkeyCapturing||autoDropHotkeyCapturing;
             if(renderer.context) ImGui::SetCurrentContext(renderer.context);
             const bool textInput=renderer.context&&menuVisible&&ImGui::GetIO().WantTextInput;
-            const bool allowed=AuthAllowed()&&GetForegroundWindow()==w&&!capturing&&!composing&&!textInput&&
+            const bool allowed=GetForegroundWindow()==w&&!capturing&&!composing&&!textInput&&
                 !(GetKeyState(VK_CONTROL)&0x8000)&&!(GetKeyState(VK_MENU)&0x8000)&&
                 !(GetKeyState(VK_SHIFT)&0x8000)&&!(GetKeyState(VK_LWIN)&0x8000)&&!(GetKeyState(VK_RWIN)&0x8000);
             unsigned binding=automationHotkey.load();
@@ -119,7 +119,7 @@ LRESULT CALLBACK WindowProc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         if(w==renderer.window&&(msg==WM_KEYDOWN||msg==WM_SYSKEYDOWN)) {
             const bool foreground=GetForegroundWindow()==w;
             const int step=FlightKeyStep(unsigned(wp),(lp&(LPARAM(1)<<30))!=0,
-                AuthAllowed()&&flightEnabled.load()&&miscReady.load(),menuVisible.load(),foreground,
+                flightEnabled.load()&&miscReady.load(),menuVisible.load(),foreground,
                 menuHotkeyCapturing.load()||automationHotkeyCapturing.load()||autoDropHotkeyCapturing.load()||wp==menuHotkey.load());
             if(step) {
                 auto current=state.Read();
@@ -130,7 +130,7 @@ LRESULT CALLBACK WindowProc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
                 }
             }
             // Do not also send a normal jump/crouch, including repeated keydowns.
-            if(AuthAllowed()&&flightEnabled&&miscReady&&!menuVisible&&foreground&&!menuHotkeyCapturing&&!automationHotkeyCapturing&&!autoDropHotkeyCapturing&&wp!=menuHotkey.load()&&
+            if(flightEnabled&&miscReady&&!menuVisible&&foreground&&!menuHotkeyCapturing&&!automationHotkeyCapturing&&!autoDropHotkeyCapturing&&wp!=menuHotkey.load()&&
                 (wp==VK_SPACE||wp==VK_CONTROL||wp==VK_LCONTROL||wp==VK_RCONTROL)) return 0;
         }
         if(w==renderer.window&&(msg==WM_KEYUP||msg==WM_SYSKEYUP)) {
@@ -415,7 +415,7 @@ struct ResizeScope {
     ResizeScope& operator=(const ResizeScope&)=delete;
 };
 UINT PresentInterval(IDXGISwapChain* swap,UINT sync,UINT flags) {
-    if(!AuthAllowed()||!fpsUnlockActive||!sync||(flags&DXGI_PRESENT_TEST)) return sync;
+    if(!fpsUnlockActive||!sync||(flags&DXGI_PRESENT_TEST)) return sync;
     DXGI_SWAP_CHAIN_DESC desc{}; HWND target=gameWindow.load();
     if(target&&SUCCEEDED(swap->GetDesc(&desc))&&desc.OutputWindow&&
        GetAncestor(target,GA_ROOT)==GetAncestor(desc.OutputWindow,GA_ROOT)) return 0;

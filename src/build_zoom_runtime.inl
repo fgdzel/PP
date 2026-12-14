@@ -19,7 +19,7 @@ struct BuildEditorBinding {
     void (*originalDisable)(Ptr,Ptr){};
     std::atomic<bool> active{}; std::atomic<uint64_t> heartbeat{};
 } buildEditor;
-bool BuildZoomAllowed() { return unlimitedBuildZoom&&buildZoomState==1&&AuthAllowed()&&!HasThreadFlag(InBuildZoomRestore); }
+bool BuildZoomAllowed() { return unlimitedBuildZoom&&buildZoomState==1&&!HasThreadFlag(InBuildZoomRestore); }
 void BuildZoomFault() {
     unlimitedBuildZoom=false;
     if(buildZoomState.exchange(2)!=2) Log("[BUILD-ZOOM] Camera access failed; extension disabled");

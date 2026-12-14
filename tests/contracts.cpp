@@ -6,7 +6,6 @@
 #include <stdexcept>
 #include <fstream>
 void require(bool ok,const char* name) { if(!ok) throw std::runtime_error(name); std::cout<<"PASS "<<name<<'\n'; }
-#include "discord_tests.hpp"
 #include "fishing_tests.hpp"
 #include "fishing_instant_tests.hpp"
 #include "collect_tests.hpp"
@@ -37,7 +36,6 @@ DWORD WINAPI tlsProbe(void*) {
 }
 int main() {
     try {
-        TestDiscordAuth();
         TestDisplayText();
         TestDialogue();
         TestBuildZoom();

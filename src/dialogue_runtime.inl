@@ -2,7 +2,7 @@
 DialogueMode CurrentDialogueMode() {
     HWND window=gameWindow.load();
     return SelectDialogueMode(autoDialogueEnabled.load(),skipDialogueEnabled.load(),
-        AuthAllowed()&&dialogueState==1,menuVisible.load(),window&&GetForegroundWindow()==window);
+        dialogueState==1,menuVisible.load(),window&&GetForegroundWindow()==window);
 }
 #include "dialogue_ui_runtime.inl"
 bool InitDialogue() {

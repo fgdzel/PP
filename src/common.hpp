@@ -10,7 +10,6 @@
 #include <mutex>
 #include <string>
 #include <vector>
-#include "discord_auth.hpp"
 #include "esp.hpp"
 #include "fishing.hpp"
 #include "collect.hpp"
@@ -67,7 +66,6 @@ public:
     Snapshot Read() { std::lock_guard<std::mutex> l(mutex_); return snapshot_; }
     void Write(const Snapshot& s) { std::lock_guard<std::mutex> l(mutex_); snapshot_ = s; }
     bool Push(Command c) {
-        if(!AuthAllowed()) return false;
         std::lock_guard<std::mutex> l(mutex_);
         if (commands_.size() >= 16) return false;
         c.issued = GetTickCount64(); commands_.push_back(c); return true;

@@ -6,21 +6,7 @@
 <PropertyGroup Label="Configuration"><ConfigurationType>DynamicLibrary</ConfigurationType><PlatformToolset>v143</PlatformToolset><CharacterSet>Unicode</CharacterSet><UseDebugLibraries>false</UseDebugLibraries></PropertyGroup>
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 <PropertyGroup><OutDir>$(ProjectDir)bin\</OutDir><IntDir>$(ProjectDir).build\$(ProjectName)\$(Configuration)\</IntDir><TargetName>PetitPlanetGM</TargetName></PropertyGroup>
-<PropertyGroup Condition="'$(VMProtectSdkLibrary)' != ''">
-  <OutDir>$(ProjectDir).build\vmprotect\$(Configuration)\</OutDir>
-  <IntDir>$(ProjectDir).build\vmprotect\obj\$(Configuration)\</IntDir>
-</PropertyGroup>
 <ItemDefinitionGroup><ClCompile><WarningLevel>Level4</WarningLevel><LanguageStandard>stdcpp17</LanguageStandard><ExceptionHandling>Sync</ExceptionHandling><RuntimeLibrary>MultiThreaded</RuntimeLibrary><Optimization>MaxSpeed</Optimization><DebugInformationFormat>ProgramDatabase</DebugInformationFormat><PreprocessorDefinitions>_WINDLL;UNICODE;_UNICODE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions><AdditionalIncludeDirectories>$(ProjectDir)vendor\imgui;$(ProjectDir)vendor\minhook\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><AdditionalOptions>/utf-8 /Zc:threadSafeInit- %(AdditionalOptions)</AdditionalOptions></ClCompile><Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><AdditionalDependencies>d3d12.lib;d3d11.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;user32.lib;gdi32.lib;imm32.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies></Link></ItemDefinitionGroup>
-<ItemGroup><ClCompile Include="src\discord_auth.cpp" /><ClCompile Include="src\main.cpp" /><ClCompile Include="src\runtime.cpp" /><ClCompile Include="src\panel.cpp" /><ClCompile Include="src\graphics.cpp" /><ClCompile Include="vendor\imgui\imgui.cpp" /><ClCompile Include="vendor\imgui\imgui_draw.cpp" /><ClCompile Include="vendor\imgui\imgui_tables.cpp" /><ClCompile Include="vendor\imgui\imgui_widgets.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_win32.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_dx12.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_dx11.cpp" /><ClCompile Include="vendor\minhook\src\buffer.c" /><ClCompile Include="vendor\minhook\src\hook.c" /><ClCompile Include="vendor\minhook\src\trampoline.c" /><ClCompile Include="vendor\minhook\src\hde\hde64.c" /></ItemGroup>
-<ItemDefinitionGroup Condition="'$(VMProtectSdkLibrary)' != ''">
-  <ClCompile>
-    <PreprocessorDefinitions>IRIS_VMP_AUTH;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    <AdditionalIncludeDirectories>$(VMProtectSdkIncludeDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-  </ClCompile>
-  <Link>
-    <AdditionalDependencies>$(VMProtectSdkLibrary);%(AdditionalDependencies)</AdditionalDependencies>
-    <GenerateDebugInformation>DebugFull</GenerateDebugInformation>
-  </Link>
-</ItemDefinitionGroup>
+<ItemGroup><ClCompile Include="src\main.cpp" /><ClCompile Include="src\runtime.cpp" /><ClCompile Include="src\panel.cpp" /><ClCompile Include="src\graphics.cpp" /><ClCompile Include="vendor\imgui\imgui.cpp" /><ClCompile Include="vendor\imgui\imgui_draw.cpp" /><ClCompile Include="vendor\imgui\imgui_tables.cpp" /><ClCompile Include="vendor\imgui\imgui_widgets.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_win32.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_dx12.cpp" /><ClCompile Include="vendor\imgui\backends\imgui_impl_dx11.cpp" /><ClCompile Include="vendor\minhook\src\buffer.c" /><ClCompile Include="vendor\minhook\src\hook.c" /><ClCompile Include="vendor\minhook\src\trampoline.c" /><ClCompile Include="vendor\minhook\src\hde\hde64.c" /></ItemGroup>
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

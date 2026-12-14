@@ -131,7 +131,7 @@ void GuardCardProbe(Ptr sync) {
 }
 void CardProbeHook(Ptr self,Ptr sync,Ptr method) {
     // Snapshot before the game can recycle event contents. Never retain managed pointers.
-    if(AuthAllowed()&&cardProbeEnabled&&cardProbeState==1) GuardCardProbe(sync);
+    if(cardProbeEnabled&&cardProbeState==1) GuardCardProbe(sync);
     cardProbeApi.original(self,sync,method);
 }
 bool InitCardProbe() {

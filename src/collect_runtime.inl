@@ -426,7 +426,6 @@ void RefreshCollect(Ptr manager,ULONGLONG now,CollectSnapshot& s) {
     collectRefresh=now+1500;
 }
 bool CollectForeground() {
-    if(!AuthAllowed()) return false;
     // Auto-collection is allowed to keep running while the game window is not
     // foreground. Collection actions are in-process managed calls (no OS input),
     // so focus is not required for safety.

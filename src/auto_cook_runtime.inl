@@ -385,8 +385,7 @@ bool UpdateCookEnd(const Snapshot& s) {
 }
 void AutoCookTick(const Snapshot& s) {
     bool refresh=autoCookRefresh.exchange(false);
-    if(!AuthAllowed()) { autoCookEnabled=false; refresh=false; }
-    if(AuthAllowed()&&cookApi.ready&&!cookApi.failed&&menuVisible&&s.heartbeat>=cookCatalogNext) refresh=true;
+    if(cookApi.ready&&!cookApi.failed&&menuVisible&&s.heartbeat>=cookCatalogNext) refresh=true;
     if(cookEnd.owned&&!autoCookEnabled&&!cookEnd.stopping) StopAutoCook("Stopped / 已停止");
     if(!autoCookEnabled&&!refresh&&cookProgress.pending.empty()&&!cookEnd.stopping) { cookRunning=false; return; }
     if(!s.playerReady) {

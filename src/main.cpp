@@ -9,7 +9,7 @@ void PumpDialogueInput() {
     static DialogueKeyResult previous=DialogueKeyResult::Idle;
     auto request=dialogueSpace.Read();
     HWND window=gameWindow.load();
-    bool allowed=window&&GetForegroundWindow()==window&&AuthAllowed()&&dialogueState==1&&
+    bool allowed=window&&GetForegroundWindow()==window&&dialogueState==1&&
         (autoDialogueEnabled||skipDialogueEnabled)&&!menuVisible&&!menuHotkeyCapturing&&
         !automationHotkeyCapturing&&!autoDropHotkeyCapturing&&
         request.manualEpoch==collectionManualInputEpoch.load()&&
@@ -36,7 +36,7 @@ void PumpFishingInput() {
     auto s=fishing.Read(); ULONGLONG now=GetTickCount64();
     HWND w=gameWindow.load(), foreground=GetForegroundWindow();
     bool fresh=s.observed&&now>=s.observed&&now-s.observed<=300;
-    bool valid=AuthAllowed()&&autoReelEnabled&&!fishingInstantMode&&s.available&&fresh&&!menuVisible&&w&&foreground&&
+    bool valid=autoReelEnabled&&!fishingInstantMode&&s.available&&fresh&&!menuVisible&&w&&foreground&&
         GetAncestor(w,GA_ROOT)==GetAncestor(foreground,GA_ROOT);
     bool wasHeld=guard.Held();
     auto send=[](DWORD flags) { INPUT input{}; input.type=INPUT_MOUSE; input.mi.dwFlags=flags; return SendInput(1,&input,sizeof(input))==1; };
@@ -146,7 +146,6 @@ DWORD WINAPI Worker(void*) {
         Log("[INFO] Module is not registered with the Windows loader (Manual Map); injector controls its lifetime");
     Log("GMTool starting, PID=%lu; Insert toggles panel",GetCurrentProcessId());
     bool installed=InstallGraphicsHooks(); startupReady=true;
-    InitializeDiscordAuth();
     wchar_t eventName[96]{}; swprintf_s(eventName,L"Local\\PetitPlanetGMReady-%lu",GetCurrentProcessId());
     HANDLE ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,eventName);
     if(ready) { SetEvent(ready); CloseHandle(ready); }

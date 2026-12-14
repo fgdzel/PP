@@ -280,12 +280,6 @@ void DrawGeneral(const Snapshot& s,bool alive) {
     Hint("绕过种植 / 装饰 / 蓝图的客户端负荷检查；服务端若仍校验则该请求可能被拒绝。",
          "Bypasses the client load checks for planting, decoration and blueprint placement.");
     EndCard();
-    Card("discord-account","Discord 账号","Discord account");
-    auto account=discord::session.Read();
-    ImGui::TextUnformatted(account.name.c_str());
-    Note("已验证 Iris Beta 身份组。","Iris Beta membership verified.");
-    if(Button("discord-logout","退出登录","Sign out")) LogoutDiscord();
-    EndCard();
 }
 void DrawEspPage() {
     auto settings=esp.Settings(); bool changed=false;
@@ -851,70 +845,7 @@ void DrawIrisBrand(ImDrawList& draw, ImVec2 origin) {
     draw.AddText(ImGui::GetFont(), 28.f, point(49,4), ImGui::GetColorU32(ImGuiCol_Text), ui::BrandName);
 }
 } // anonymous namespace
-void DrawDiscordLogin() {
-    auto viewport=ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->GetCenter(),ImGuiCond_Appearing,ImVec2(.5f,.5f));
-    ImGui::SetNextWindowSize(ImVec2(std::min(520.f,viewport->Size.x-24),0));
-    if(ImGui::Begin("Iris Beta###DiscordLogin",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoResize|
-        ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)) {
-        const auto header=ImGui::GetCursorScreenPos();
-        const float headerY=ImGui::GetCursorPosY(),right=ImGui::GetWindowContentRegionMax().x;
-        DrawIrisBrand(*ImGui::GetWindowDrawList(),header);
-        ImGui::SetCursorPos(ImVec2(right-161,headerY+2));
-        if(NavButton("login-zh","中文",ui::language==ui::Language::Chinese,ImVec2(54,30))) ui::language=ui::Language::Chinese;
-        ImGui::SameLine(0,3);
-        if(NavButton("login-en","EN",ui::language==ui::Language::English,ImVec2(49,30))) ui::language=ui::Language::English;
-        ImGui::SameLine(0,8);
-        if(Button("close-login","×","×",false,ImVec2(37,30))) menuVisible=false;
-        ImGui::SetCursorPosY(headerY+52);
-        ImGui::TextColored(Accent,"%s",T("Discord 登录 · Iris Beta","Discord sign-in · Iris Beta"));
-        ImGui::TextWrapped("%s",T("使用 Discord 登录，拥有 Iris Beta 身份组后即可使用所有功能。",
-            "Sign in with Discord. Iris Beta members can access all features."));
-        ImGui::Separator();
-        const auto login=discord::session.Read();
-        const auto status=login.status;
-        using S=discord::Status;
-        const char *zh="请登录以继续。",*en="Sign in to continue.";
-        switch(status) {
-        case S::Browser:zh="请在浏览器中完成 Discord 授权，然后返回这里。";en="Complete Discord authorization in your browser, then return here.";break;
-        case S::Checking:zh="正在验证服务器成员和 Iris Beta 身份组…";en="Checking server membership and the Iris Beta role…";break;
-        case S::Denied:zh="此账号没有 Iris Beta 身份组。获得身份组后可重试。";en="This account does not have the Iris Beta role. Retry after receiving it.";break;
-        case S::NotMember:zh="此账号尚未加入指定 Discord 服务器。";en="This account is not a member of the required Discord server.";break;
-        case S::Cancelled:zh="已取消 Discord 授权，可重新登录。";en="Discord authorization was cancelled. You can try again.";break;
-        case S::Timeout:zh="登录等待超时，请重新登录。";en="Login timed out. Please try again.";break;
-        case S::PortBusy:zh="本机登录端口被占用，请完成其他 Iris 实例的登录后重试。";en="The local login port is busy. Finish login in the other Iris instance, then retry.";break;
-        case S::NetworkError:zh="无法完成 Discord 校验，请检查网络后重试。";en="Could not verify Discord access. Check your connection and retry.";break;
-        case S::RateLimited:zh="Discord 请求过于频繁，请稍后再试。";en="Discord rate limit reached. Please wait before retrying.";break;
-        case S::InvalidReply:zh="Discord 返回的数据无效，请重新登录。";en="Discord returned an invalid response. Sign in again.";break;
-        case S::SetupError:zh="授权配置或权限不正确，请检查 Discord Application 的回调地址。";en="Authorization configuration or permissions are invalid. Check the application's redirect URI.";break;
-        case S::Expired:case S::Granted:zh="登录或权限校验已过期，请重新登录。";en="Login or membership verification expired. Sign in again.";break;
-        case S::BrowserError:zh="无法打开默认浏览器，请设置默认浏览器后重试。";en="Could not open your default browser. Configure a browser and retry.";break;
-        default:break;
-        }
-        Note(zh,en);
-        if(status==S::NetworkError||status==S::SetupError||status==S::InvalidReply||status==S::Expired)
-            ImGui::TextDisabled("%s %u / HTTP %u / Windows %u",T("诊断阶段","Diagnostic stage"),
-                unsigned(login.stage),login.httpStatus,login.systemError);
-        ImGui::Spacing();
-        bool pending=status==S::Browser||status==S::Checking;
-        if(pending) { if(Button("cancel-discord","取消登录","Cancel sign-in",false,ImVec2(-1,36))) LogoutDiscord(); }
-        else if(Button("login-discord","使用 Discord 登录","Sign in with Discord",true,ImVec2(-1,36))) BeginDiscordLogin();
-        Note("登录在系统浏览器中进行。Iris 不接收你的 Discord 密码。",
-            "Sign-in takes place in your browser. Iris never receives your Discord password.");
-        ImGui::Spacing(); DrawFreeSoftwareNotice();
-        if(Button("hide-login","隐藏窗口，继续游戏","Hide window and continue playing",false,ImVec2(-1,0))) menuVisible=false;
-        ImGui::TextDisabled("%s: %s",T("打开菜单","Open menu"),HotkeyName(menuHotkey.load()).c_str());
-    }
-    ImGui::End();
-}
 void DrawPanel(const char* renderer) {
-    if(!AuthAllowed()) {
-        automationToggleRequests=0; menuHotkeyCapturing=false; automationHotkeyCapturing=false;
-        autoDropToggleRequests=0; autoDropHotkeyCapturing=false;
-        restoreFpsPreference=false;
-        if(menuVisible) DrawDiscordLogin();
-        return;
-    }
     if(!preferencesLoaded) LoadPreferences();
     UpdateAutomationHotkeys();
     UpdateFpsPreference();

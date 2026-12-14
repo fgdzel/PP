@@ -11,7 +11,7 @@ struct MiscBindings {
 } miscApi;
 
 bool TrySuppressGravity(Ptr movement) {
-    if(!AuthAllowed()||!miscReady||(!zeroGravityEnabled&&!flightEnabled)||!movement) return false;
+    if(!miscReady||(!zeroGravityEnabled&&!flightEnabled)||!movement) return false;
     const auto stamp=miscApi.heartbeat.load();
     const auto now=GetTickCount64();
     __try {
@@ -89,7 +89,6 @@ void UpdateMiscIdentity(const Snapshot& s) {
     miscApi.heartbeat=s.playerReady?s.heartbeat:0;
 }
 bool ApplyFlightStep(const Command& command,const Snapshot& s,Vec3& cursor) {
-    if(!AuthAllowed()) return false;
     if(!flightEnabled||!miscReady||menuVisible||GetForegroundWindow()!=gameWindow.load()||
         s.heartbeat-command.issued>250||(command.scale!=1.f&&command.scale!=-1.f)) return false;
     Vec3 target{};

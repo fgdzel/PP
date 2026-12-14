@@ -292,25 +292,6 @@ int wmain(int argc,wchar_t** argv) {
         gm::ui::language=gm::ui::Language::English;
         for(int i=0;i<4;++i) render();
         Png(output/"en-card-esp-overlay.png",device.Get(),context.Get(),texture.Get());
-#ifdef IRIS_AUTH_TESTING
-        gm::authTestAccess=false; gm::menuVisible=true;
-        for(int language=0;language<2;++language) {
-            gm::ui::language=static_cast<gm::ui::Language>(language);
-            for(auto status:{gm::discord::Status::SignedOut,gm::discord::Status::Browser,gm::discord::Status::Denied,gm::discord::Status::NetworkError}) {
-                gm::discord::session.Begin(status);
-                for(int i=0;i<8;++i) render();
-                auto login=ImGui::FindWindowByName("Iris Beta###DiscordLogin");
-                if(!login||!login->Active||login->Hidden||login->ScrollMax.x>1) throw std::runtime_error("Discord login layout failed");
-                for(const auto* protectedWindow:{gm::ui::MenuWindowName,"FPS##PetitPlanetHUD","Card ESP##hands"}) {
-                    auto hidden=ImGui::FindWindowByName(protectedWindow);
-                    if(hidden&&hidden->Active&&!hidden->Hidden) throw std::runtime_error("Protected UI rendered while signed out");
-                }
-                Png(output/(std::string(language?"en-discord-":"zh-discord-")+std::to_string(int(status))+".png"),device.Get(),context.Get(),texture.Get());
-            }
-        }
-        report<<"PASS bilingual Discord login states hide all protected UI\n";
-        gm::authTestAccess=true;
-#endif
         gm::menuVisible=false; gm::cardProbeEnabled=false; multilingualPreview=true;
         for(int i=0;i<4;++i) render();
         Png(output/"multilingual-text.png",device.Get(),context.Get(),texture.Get());

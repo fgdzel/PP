@@ -281,10 +281,9 @@ void UpdateFps(Snapshot& s,const std::deque<Command>& commands) {
     s.fpsAvailable=fpsGet&&fpsSet&&vsyncGet&&vsyncSet;
     if(!s.fpsAvailable) { s.fpsError=fpsBindingError; return; }
     bool requestedBefore=fpsUnlocker.Requested();
-    if(!AuthAllowed()) fpsUnlocker.Request(false);
     for(const auto& c:commands) {
         if(s.heartbeat-c.issued>2000) continue;
-        if(c.action==Action::UnlockFps&&AuthAllowed()) fpsUnlocker.Request(true);
+        if(c.action==Action::UnlockFps) fpsUnlocker.Request(true);
         if(c.action==Action::RestoreFps) fpsUnlocker.Request(false);
     }
     s.fpsRequested=fpsUnlocker.Requested();
@@ -334,34 +333,6 @@ void Cursor(bool show) {
 #include "dialogue_runtime.inl"
 #include "build_zoom_runtime.inl"
 #include "unstuck_runtime.inl"
-void SuspendAuthorizedFeatures(Snapshot& s) {
-    autoReelEnabled=false; farPickupEnabled=false; autoCollectTools=false; autoEatFood=false;
-    autoDropEnabled=false; autoCookEnabled=false; autoCookRefresh=false;
-    zeroGravityEnabled=false; flightEnabled=false; cardProbeEnabled=false;
-    autoDialogueEnabled=false; skipDialogueEnabled=false;
-    unlimitedBuildZoom=false;
-    s.unstuckReady=false;
-    automationToggleRequests=0; autoDropToggleRequests=0; fpsUnlockActive=false;
-    auto collecting=collection.Settings(); collecting.enabled=false; collection.Configure(collecting);
-    // Release outstanding input and finish only the checkout already owned by us.
-    UpdateFishing(); UpdateCollect(); UpdateAutoDrop(s);
-    UpdateFps(s,{});
-    if(scaleCaptured&&s.scaleChanged) {
-        Ptr args[]={&originalScale}; Invoke(timeSet,nullptr,args);
-        s.scale=Unbox<float>(Invoke(timeGet)); s.scaleChanged=std::abs(s.scale-originalScale)>0.0001f;
-    }
-    alignas(16) std::array<unsigned char,16> entity{};
-    uint64_t guid{}; uint32_t serial{}; bool valid{};
-    if(TryInvokeValue(playerGet,nullptr,nullptr,entity)) {
-        memcpy(&guid,entity.data()+entityGuidOffset,8); memcpy(&serial,entity.data()+entitySerialOffset,4);
-        valid=guid&&TryInvokeValue(validGet,entity.data(),nullptr,valid)&&valid;
-    }
-    s.playerReady=valid; s.playerGuid=guid; s.playerSerial=serial;
-    if(valid&&outfitPlayer.applied&&guid==outfitPlayer.guid&&serial==outfitPlayer.serial)
-        if(GuardRestoreOutfit(entity)) OutfitFault();
-    UpdateAutoCook(s);
-    s.hasSaved=false;
-}
 void TickImpl() {
     auto s=state.Read(); s.heartbeat=GetTickCount64();
     auto commands=state.Drain();
@@ -380,20 +351,6 @@ void TickImpl() {
             catch(const std::exception& e) { Log("Cursor operation: %s",e.what()); }
             lastMenu=visible;
         }
-        static bool authorizedRuntimeUsed=false;
-        static int lastAuthorization=-1;
-        const bool authorized=AuthAllowed();
-        if(lastAuthorization!=int(authorized)) {
-            Log("[DISCORD-AUTH] Game-thread feature gate=%s",authorized?"granted":"locked");
-            lastAuthorization=int(authorized);
-        }
-        if(!authorized) {
-            commands.clear();
-            if(authorizedRuntimeUsed) SuspendAuthorizedFeatures(s);
-            s.status="Discord login and Iris Beta membership required";
-            state.Write(s); return;
-        }
-        authorizedRuntimeUsed=true;
         if(unsigned code=GuardOutfitCatalog(s.heartbeat)) {
             (void)code;
             outfitApi.catalogResolved=false;
@@ -420,7 +377,6 @@ void TickImpl() {
         s.scale=Unbox<float>(Invoke(timeGet));
         // Time controls must remain usable at login/loading screens where no player exists.
         for(const auto& c:commands) {
-            if(!AuthAllowed()) break;
             if(c.action!=Action::SetScale&&c.action!=Action::RestoreScale) continue;
             if(s.heartbeat-c.issued>2000) { s.status="Expired command discarded"; continue; }
             float value=c.action==Action::RestoreScale?(scaleCaptured?originalScale:1.f):c.scale;
@@ -456,7 +412,6 @@ void TickImpl() {
         if(s.hasSaved && (savedGuid!=s.playerGuid||savedSerial!=s.playerSerial||!s.playerReady)) s.hasSaved=false;
         Vec3 flightCursor=s.position;
         for(const auto& c:commands) {
-            if(!AuthAllowed()) break;
             if(c.action==Action::Retry||c.action==Action::SetScale||c.action==Action::RestoreScale||
                c.action==Action::UnlockFps||c.action==Action::RestoreFps) continue;
             if(c.action==Action::Unstuck) {
