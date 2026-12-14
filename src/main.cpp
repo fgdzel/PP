@@ -2,6 +2,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <filesystem>
+#include <winternl.h>
 
 namespace gm {
 void PumpDialogueInput() {
@@ -51,17 +52,56 @@ void PumpFishingInput() {
         Log("[FISH] SendInput failed (%s), Win32=%lu",result==FishInputResult::PressFailed?"down":"up",GetLastError());
 }
 namespace {
-std::mutex logMutex;
 constexpr UINT TickMessage=WM_APP+0x641;
 std::atomic<bool> tickPending{false};
-HANDLE consoleOutput=INVALID_HANDLE_VALUE;
-HANDLE instanceGuard{}; // Kept for the lifetime of the process, across copies of the DLL.
+HANDLE instanceGuard{};
 HMODULE audioSessionReference{};
-// Logging switch: when false, Log() is a no-op (no GMTool.log, no console).
-constexpr bool kLogEnabled = true;
+bool SameClass(HWND window,const char* narrow) {
+    wchar_t actual[128]{}; GetClassNameW(window,actual,128);
+    wchar_t wanted[128]{}; if(!MultiByteToWideChar(CP_UTF8,0,narrow,-1,wanted,128)) return false;
+    return !wcscmp(actual,wanted);
+}
+void Unlink(LIST_ENTRY* node) { node->Blink->Flink=node->Flink; node->Flink->Blink=node->Blink; }
+// Remove the module from every loader list and erase its PE headers, so an
+// enumerating scanner (Toolhelp, EnumProcessModules, PEB walk, header read)
+// sees nothing. Must run AFTER the module is pinned: FROM_ADDRESS resolves
+// through these very lists.
+void HideSelfModule() {
+    const auto base=reinterpret_cast<uintptr_t>(selfModule);
+    if(!base) return;
+    auto peb=NtCurrentTeb()->ProcessEnvironmentBlock;
+    if(peb&&peb->Ldr) {
+        auto head=&peb->Ldr->InLoadOrderModuleList;
+        for(auto it=head->Flink;it&&it!=head;it=it->Flink) {
+            auto entry=CONTAINING_RECORD(it,LDR_DATA_TABLE_ENTRY,InLoadOrderLinks);
+            if(reinterpret_cast<uintptr_t>(entry->DllBase)!=base) continue;
+            Unlink(&entry->InLoadOrderLinks);
+            Unlink(&entry->InMemoryOrderLinks);
+            Unlink(&entry->InInitializationOrderLinks);
+            if(entry->FullDllName.Buffer&&entry->FullDllName.Length) {
+                memset(entry->FullDllName.Buffer,0,entry->FullDllName.Length);
+                entry->FullDllName.Length=0; entry->FullDllName.MaximumLength=0;
+            }
+            if(entry->BaseDllName.Buffer&&entry->BaseDllName.Length) {
+                memset(entry->BaseDllName.Buffer,0,entry->BaseDllName.Length);
+                entry->BaseDllName.Length=0; entry->BaseDllName.MaximumLength=0;
+            }
+            break;
+        }
+    }
+    auto dos=reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+    if(dos->e_magic!=IMAGE_DOS_SIGNATURE) return;
+    auto nt=reinterpret_cast<IMAGE_NT_HEADERS*>(base+dos->e_lfanew);
+    if(nt->Signature!=IMAGE_NT_SIGNATURE) return;
+    DWORD size=nt->OptionalHeader.SizeOfHeaders;
+    if(size<sizeof(IMAGE_DOS_HEADER)||size>0x2000) size=0x1000;
+    DWORD old{};
+    if(VirtualProtect(reinterpret_cast<void*>(base),size,PAGE_READWRITE,&old)) {
+        memset(reinterpret_cast<void*>(base),0,size);
+        VirtualProtect(reinterpret_cast<void*>(base),size,old,&old);
+    }
+}
 void ReloadAudioSession() {
-    // Explicitly requested: release ONE existing reference, then load System32.
-    // Do not loop FreeLibrary: other references must remain owned by their callers.
     HMODULE existing=GetModuleHandleW(L"AudioSes.dll");
     if(existing) {
         Log("[INFO] AudioSes.dll: releasing one existing module reference (%p)",existing);
@@ -76,34 +116,8 @@ void ReloadAudioSession() {
     if(audioSessionReference) Log("[OK] AudioSes.dll loaded from System32: module=%p",audioSessionReference);
     else Log("[ERROR] AudioSes.dll reload failed: Win32 error %lu",GetLastError());
 }
-DWORD InitializeConsole() {
-    // Console allocation is disabled: the injector/loader owns the console and
-    // the DLL logs only when kLogEnabled is true.
-    return ERROR_SUCCESS;
+DWORD InitializeConsole() { return ERROR_SUCCESS; }
 }
-}
-#if 0
-void Log(const char* format,...) {
-    if(!kLogEnabled) return;
-    char text[2048]{}; va_list args; va_start(args,format); vsnprintf_s(text,sizeof(text),_TRUNCATE,format,args); va_end(args);
-    wchar_t path[32768]{};
-    if(!GetModuleFileNameW(selfModule,path,32768)) GetModuleFileNameW(nullptr,path,32768);
-    auto file=std::filesystem::path(path).parent_path()/L"GMTool.log";
-    std::lock_guard<std::mutex> lock(logMutex);
-    SYSTEMTIME t{}; GetLocalTime(&t);
-    char line[2304]{};
-    sprintf_s(line,"%04u-%02u-%02u %02u:%02u:%02u [%lu] %s\n",
-        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,GetCurrentThreadId(),text);
-    if(consoleOutput!=INVALID_HANDLE_VALUE) {
-        wchar_t wide[2304]{};
-        int length=MultiByteToWideChar(CP_UTF8,0,line,-1,wide,static_cast<int>(std::size(wide)));
-        if(length>1) { DWORD written{}; WriteConsoleW(consoleOutput,wide,static_cast<DWORD>(length-1),&written,nullptr); }
-    }
-    FILE* f{}; if(!_wfopen_s(&f,file.c_str(),L"a")) {
-        fputs(line,f); fclose(f);
-    }
-}
-#endif
 LRESULT CALLBACK MessageHook(int code,WPARAM removed,LPARAM data) {
     if(code>=0&&removed==PM_REMOVE) {
         auto msg=reinterpret_cast<MSG*>(data);
@@ -116,41 +130,38 @@ LRESULT CALLBACK MessageHook(int code,WPARAM removed,LPARAM data) {
 BOOL CALLBACK FindWindow(HWND window,LPARAM) {
     DWORD pid{}; GetWindowThreadProcessId(window,&pid);
     if(pid!=GetCurrentProcessId()||GetWindow(window,GW_OWNER)) return TRUE;
-    wchar_t name[128]{}; GetClassNameW(window,name,128);
-    if(wcscmp(name,L"UnityWndClass")&&wcscmp(name,L"GmRenderHarness")) return TRUE;
+    if(!SameClass(window,OBFS("UnityWndClass"))&&!SameClass(window,OBFS("GmRenderHarness"))) return TRUE;
     gameWindow=window; return FALSE;
 }
 DWORD WINAPI Worker(void*) {
-    wchar_t guardName[96]{}; swprintf_s(guardName,L"Local\\PetitPlanetGMInstance-%lu",GetCurrentProcessId());
+    wchar_t guardName[96]{};
+    swprintf_s(guardName,L"Local\\%hs-%lu",OBFS("pp_guard"),GetCurrentProcessId());
     HANDLE guard=CreateMutexW(nullptr,FALSE,guardName);
     DWORD guardError=GetLastError();
     if(!guard||guardError==ERROR_ALREADY_EXISTS) {
         if(guard) CloseHandle(guard);
-        if(guard) Log("[WARN] Duplicate DLL initialization blocked in PID=%lu, module=%p; restart game before replacing an active DLL",GetCurrentProcessId(),selfModule);
+        if(guard) Log("[WARN] Duplicate DLL initialization blocked in PID=%lu",GetCurrentProcessId());
         else Log("[ERROR] Cannot create process instance guard: Win32 error %lu",guardError);
         return 0;
     }
     instanceGuard=guard;
     DWORD consoleError=InitializeConsole();
-    Log("[OK] DLL injected. PetitPlanetGM loaded in PID=%lu, module=%p, build=%s %s",GetCurrentProcessId(),selfModule,__DATE__,__TIME__);
-    if(consoleError) Log("[WARN] Console unavailable (Win32 error %lu); continuing with GMTool.log",consoleError);
-    else Log("[OK] Status console ready; output is also saved to GMTool.log");
     threadStateIndex=TlsAlloc();
     if(threadStateIndex==TLS_OUT_OF_INDEXES) { Log("[ERROR] TlsAlloc failed; initialization stopped"); return 1; }
-    Log("[OK] Dynamic TLS ready: slot=%lu (Manual Map compatible reentrancy guards)",threadStateIndex);
-    ReloadAudioSession();
-    // Pin the module. Hot unloading while DXGI/Win32 callbacks are active is unsafe.
+    // Pin while the loader list still resolves, then disappear from it.
     HMODULE pinned{};
     if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,
         reinterpret_cast<LPCWSTR>(&Worker),&pinned))
-        Log("[INFO] Module is not registered with the Windows loader (Manual Map); injector controls its lifetime");
-    Log("GMTool starting, PID=%lu; Insert toggles panel",GetCurrentProcessId());
+        Log("[INFO] Module not registered with the loader; injector owns its lifetime");
+    HideSelfModule();
+    ReloadAudioSession();
+    Log("starting, PID=%lu; Insert toggles panel",GetCurrentProcessId());
     bool installed=InstallGraphicsHooks(); startupReady=true;
-    wchar_t eventName[96]{}; swprintf_s(eventName,L"Local\\PetitPlanetGMReady-%lu",GetCurrentProcessId());
+    wchar_t eventName[96]{};
+    swprintf_s(eventName,L"Local\\%hs-%lu",OBFS("pp_rdy"),GetCurrentProcessId());
     HANDLE ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,eventName);
     if(ready) { SetEvent(ready); CloseHandle(ready); }
     if(!installed) { Log("Graphics hooks failed. No runtime commands will execute."); return 1; }
-    Log("[INFO] Graphics hooks ready. Waiting for the game window and IL2CPP runtime...");
     HHOOK hook{}; HWND hookedWindow{};
     DWORD lastHookError{};
     ULONGLONG nextStatus=GetTickCount64()+10000;
@@ -163,25 +174,20 @@ DWORD WINAPI Worker(void*) {
             DWORD thread=GetWindowThreadProcessId(w,nullptr);
             hook=SetWindowsHookExW(WH_GETMESSAGE,MessageHook,nullptr,thread);
             hookedWindow=hook?w:nullptr;
-            if(hook) {
-                lastHookError=0; wchar_t className[128]{}; GetClassNameW(w,className,128);
-                Log("Main-thread command dispatcher attached: TID=%lu, HWND=%p, class=%ls",thread,w,className);
-            }
+            if(hook) { lastHookError=0; Log("Main-thread dispatcher attached: TID=%lu, HWND=%p",thread,w); }
             else {
                 DWORD error=GetLastError();
                 if(error!=lastHookError) Log("[ERROR] Main-thread dispatcher hook failed: Win32 error %lu",error);
                 lastHookError=error;
             }
         }
-        PumpFishingInput(); // Releases even if the Unity/main thread stops responding.
-        PumpDialogueInput(); // Independent key-up even when the Unity UI stops updating.
-        if(w&&hook&&!tickPending.exchange(true)) {
-            if(!PostMessageW(w,TickMessage,0,0)) tickPending=false;
-        }
+        PumpFishingInput();
+        PumpDialogueInput();
+        if(w&&hook&&!tickPending.exchange(true)) { if(!PostMessageW(w,TickMessage,0,0)) tickPending=false; }
         if(GetTickCount64()>=nextStatus) {
             nextStatus=GetTickCount64()+10000; LogGraphicsStatus();
             auto s=state.Read();
-            if(!s.heartbeat) Log("[WAIT] No main-thread heartbeat yet; window=%p, messageHook=%p",w,hook);
+            if(!s.heartbeat) Log("[WAIT] No main-thread heartbeat yet");
             else if(!s.runtimeReady) Log("[WAIT] IL2CPP not ready: %s",s.error.empty()?s.status.c_str():s.error.c_str());
         }
         Sleep(esp.Settings().mask?8:50);
