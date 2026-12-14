@@ -439,7 +439,7 @@ void Capture(IUnknown* device,IDXGISwapChain* swap) {
     DXGI_SWAP_CHAIN_DESC desc{};
     if(FAILED(swap->GetDesc(&desc))) return;
     wchar_t name[128]{}; GetClassNameW(desc.OutputWindow,name,128);
-    if(!wcscmp(name,L"PetitPlanetGMDummy")) return;
+    if(dummyClass[0]&&!wcscmp(name,dummyClass)) return;
     ComPtr<ID3D12CommandQueue> queue;
     if(SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&queue)))) {
         if(queue->GetDesc().Type!=D3D12_COMMAND_LIST_TYPE_DIRECT) return;
