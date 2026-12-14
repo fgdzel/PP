@@ -217,7 +217,7 @@ bool Init() {
         throw std::runtime_error("Runtime API implementation fingerprint mismatch");
     if(!api.domain() || !api.threadCurrent()) return false;
     Log("[RESOLVE] Fixed native/API RVA profile ready; runtime address discovery disabled");
-    Ptr game=FindImage("Assembly-CSharp.dll"), core=FindImage("UnityEngine.CoreModule.dll");
+    Ptr game=FindImage(OBFS("Assembly-CSharp.dll")), core=FindImage(OBFS("UnityEngine.CoreModule.dll"));
     if(!game||!core) return false;
     Ptr tc=FindClass(core,"UnityEngine","Time");
     Ptr pc=FindClass(game,"","Player","GetEntityControlledByLocalPlayer");
