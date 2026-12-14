@@ -101,7 +101,7 @@ inline std::filesystem::path MenuPreferencesPath() {
     wchar_t local[32768]{};
     DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", local, static_cast<DWORD>(std::size(local)));
     if (!length || length >= std::size(local)) return {};
-    return std::filesystem::path(local) / L"PetitPlanetGM" / L"menu-settings.ini";
+    return std::filesystem::path(local) / L"dxshim" / L"cfg.ini";
 }
 
 inline bool ReadMenuPreferences(const std::filesystem::path& path, MenuPreferences& preferences) {
@@ -109,7 +109,7 @@ inline bool ReadMenuPreferences(const std::filesystem::path& path, MenuPreferenc
     if (std::filesystem::file_size(path, error) > 16384 || error) return false;
     std::ifstream file(path);
     std::string line;
-    if (!std::getline(file, line) || line != "[PetitPlanetGM v1]") return false;
+    if (!std::getline(file, line) || line != "[cfg 2]") return false;
     auto loaded = preferences;
     while (std::getline(file, line)) {
         const auto equal = line.find('=');
@@ -145,7 +145,7 @@ inline bool WriteMenuPreferences(const std::filesystem::path& path, const MenuPr
     temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
     std::ofstream file(temporary, std::ios::trunc);
     file.imbue(std::locale::classic());
-    file << "[PetitPlanetGM v1]\n" << std::setprecision(std::numeric_limits<float>::max_digits10);
+    file << "[cfg 2]\n" << std::setprecision(std::numeric_limits<float>::max_digits10);
     MenuPreferences::Fields(preferences, [&](const char* name, auto value, auto, auto) {
         file << name << '=' << value << '\n';
     });
