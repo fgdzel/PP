@@ -67,6 +67,7 @@ struct Renderer {
     ComPtr<ID3D11Device> device11; ComPtr<ID3D11DeviceContext> context11;
     ComPtr<ID3D11RenderTargetView> target11;
 } renderer;
+wchar_t dummyClass[64]{};
 void Check(HRESULT hr,const char* what) {
     if(FAILED(hr)) { char text[256]; sprintf_s(text,"%s failed (0x%08lX)",what,hr); throw std::runtime_error(text); }
 }
